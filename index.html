@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MicroPython Generator</title>
+    <!-- 1. Include Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Include Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Simple fallback font */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+        }
+        /* Custom scrollbar for output areas */
+        pre::-webkit-scrollbar,
+        textarea::-webkit-scrollbar,
+        .example-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        pre::-webkit-scrollbar-thumb,
+        textarea::-webkit-scrollbar-thumb,
+        .example-list::-webkit-scrollbar-thumb {
+            background-color: #581c87; /* purple-900 */
+            border-radius: 4px;
+        }
+        pre::-webkit-scrollbar-track,
+        textarea::-webkit-scrollbar-track,
+        .example-list::-webkit-scrollbar-track {
+            background-color: #1e1b4b; /* indigo-950 */
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4 text-white">
+
+    <div class="max-w-7xl mx-auto">
+        <div class="text-center mb-8 pt-8">
+            <div class="flex items-center justify-center gap-3 mb-3">
+                <!-- Lucide Icon Placeholder -->
+                <i data-lucide="zap" class="w-12 h-12 text-yellow-400"></i>
+                <h1 class="text-5xl font-bold text-white">MicroPython Generator</h1>
+            </div>
+            <p class="text-purple-200 text-xl">Transform Natural Language into ESP32 Code</p>
+            <div class="flex items-center justify-center gap-4 mt-4 text-sm text-purple-300">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="code" class="w-4 h-4"></i>
+                    <span>50+ Operations</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>900+ Line Knowledge Base</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6 mb-6">
+            <!-- Input Column -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-2xl font-semibold text-white mb-4 flex items-center gap-2">
+                    📝 Your Command
+                </h2>
+                <textarea
+                    id="input-textarea"
+                    placeholder="e.g., Blink the LED three times when button is pressed..."
+                    class="w-full h-48 bg-slate-800/50 text-white rounded-xl p-4 border border-purple-500/30 focus:border-purple-500 focus:outline-none resize-none text-lg"
+                ></textarea>
+                
+                <button
+                    id="generate-btn"
+                    class="w-full mt-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50 text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-all text-lg"
+                >
+                    <!-- Button content will be set by JS -->
+                </button>
+
+                <div class="mt-6">
+                    <h3 class="text-sm font-semibold text-purple-200 mb-3">💡 Example Commands:</h3>
+                    <div id="examples-container" class="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto example-list">
+                        <!-- Examples will be populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Output Column -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="zap" class="w-6 h-6"></i> Generated Code
+                    </h2>
+                    <div id="output-actions" class="flex gap-2" style="display: none;">
+                        <button
+                            id="copy-btn"
+                            class="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition-all"
+                        >
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            Copy
+                        </button>
+                        <button
+                            id="download-btn"
+                            class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition-all"
+                        >
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Download
+                        </button>
+                    </div>
+                </div>
+
+                <div id="output-container">
+                    <!-- Initial placeholder -->
+                    <div id="output-placeholder" class="h-[400px] flex flex-col items-center justify-center text-purple-300">
+                        <i data-lucide="code" class="w-16 h-16 mb-4 opacity-50"></i>
+                        <p class="text-center">Enter a command and click Generate<br/>to see your MicroPython code</p>
+                    </div>
+                    <!-- Code output will be shown here -->
+                    <pre id="output-pre" class="bg-slate-900 text-green-400 rounded-xl p-4 overflow-x-auto font-mono text-sm leading-relaxed h-[400px] overflow-y-auto border border-green-500/30" style="display: none;"></pre>
+                </div>
+                
+                <!-- Analysis section -->
+                <div id="analysis-container" class="mt-4 p-4 bg-slate-800/50 rounded-xl" style="display: none;">
+                    <h3 class="text-purple-300 font-semibold mb-3 text-lg">🔍 Analysis:</h3>
+                    <div id="analysis-content" class="space-y-2 text-purple-200 text-sm">
+                        <!-- Analysis content will be populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Supported Features Footer -->
+        <div class="bg-white/5 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
+            <h3 class="text-white font-semibold mb-4 text-xl">🎯 Supported Features:</h3>
+            <div class="grid md:grid-cols-4 gap-4 text-sm text-purple-200">
+                <div>
+                    <strong class="text-purple-300 block mb-2">📟 Components:</strong>
+                    <div class="space-y-1 text-xs">
+                        <div>• LED, RGB LED</div>
+                        <div>• Button, Switch</div>
+                        <div>• Buzzer, Speaker</div>
+                        <div>• Servo, DC Motor</div>
+                        <div>• Relay Module</div>
+                    </div>
+                </div>
+                <div>
+                    <strong class="text-purple-300 block mb-2">🔬 Sensors:</strong>
+                    <div class="space-y-1 text-xs">
+                        <div>• DHT11/22 (Temp)</div>
+                        <div>• Ultrasonic (Distance)</div>
+                        <div>• PIR (Motion)</div>
+                        <div>• LDR (Light)</div>
+                        <div>• Soil Moisture</div>
+                    </div>
+                </div>
+                <div>
+                    <strong class="text-purple-300 block mb-2">🎬 Actions:</strong>
+                    <div class="space-y-1 text-xs">
+                        <div>• Blink, Toggle</div>
+                        <div>• On, Off</div>
+                        <div>• Beep, Sound</div>
+                        <div>• Read, Measure</div>
+                        <div>• Display, Show</div>
+                    </div>
+                </div>
+                <div>
+                    <strong class="text-purple-300 block mb-2">⚙️ Patterns:</strong>
+                    <div class="space-y-1 text-xs">
+                        <div>• Counting (3 times)</div>
+                        <div>• Timing (5 seconds)</div>
+                        <div>• Conditionals (if/when)</div>
+                        <div>• Loops (forever)</div>
+                        <div>• Functions (define)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Main JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- STATE ---
+            let output = '';
+            let analysis = null;
+            let copied = false;
+            let processing = false;
+
+            // --- DOM ELEMENTS ---
+            const inputEl = document.getElementById('input-textarea');
+            const generateBtn = document.getElementById('generate-btn');
+            const copyBtn = document.getElementById('copy-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const examplesContainer = document.getElementById('examples-container');
+            const outputContainer = document.getElementById('output-container');
+            const outputPlaceholder = document.getElementById('output-placeholder');
+            const outputPre = document.getElementById('output-pre');
+            const outputActions = document.getElementById('output-actions');
+            const analysisContainer = document.getElementById('analysis-container');
+            const analysisContent = document.getElementById('analysis-content');
+
+            // --- CONSTANTS ---
+            const COMPONENT_KEYWORDS = {
+                led: ['led', 'light', 'lamp', 'bulb', 'onboard', 'indicator', 'diode'],
+                button: ['button', 'switch', 'press', 'push', 'pushbutton', 'key', 'tactile', 'btn'],
+                buzzer: ['buzzer', 'beep', 'sound', 'alarm', 'tone', 'speaker', 'piezo', 'noise', 'chirp', 'ring'],
+                servo: ['servo', 'servo motor', 'rotate', 'angle', 'position', 'arm'],
+                motor: ['motor', 'dc motor', 'spin', 'drive', 'wheel'],
+                relay: ['relay', 'power switch', 'appliance', 'high power'],
+                dht: ['dht', 'dht11', 'dht22', 'temperature', 'humidity', 'temp', 'humid', 'weather'],
+                ultrasonic: ['ultrasonic', 'hcsr04', 'distance', 'range', 'proximity', 'distance sensor'],
+                pir: ['pir', 'motion', 'movement', 'motion sensor', 'presence', 'detect'],
+                oled: ['oled', 'display', 'screen', 'ssd1306', 'show', 'monitor'],
+                ldr: ['ldr', 'light sensor', 'photoresistor', 'brightness'],
+                soil: ['soil', 'moisture', 'soil moisture', 'water sensor', 'plant'],
+            };
+
+            const ACTION_KEYWORDS = {
+                on: ['on', 'turn on', 'enable', 'activate', 'start', 'high'],
+                off: ['off', 'turn off', 'disable', 'deactivate', 'stop', 'low'],
+                toggle: ['toggle', 'switch', 'flip', 'alternate'],
+                blink: ['blink', 'flash', 'flicker', 'pulse', 'strobe'],
+                beep: ['beep', 'buzz', 'make sound', 'sound', 'alarm'],
+                read: ['read', 'check', 'measure', 'sense', 'get', 'detect'],
+                display: ['display', 'show', 'print', 'write', 'output'],
+                wait: ['wait', 'delay', 'pause', 'sleep', 'hold'],
+                repeat: ['repeat', 'loop', 'iterate', 'cycle'],
+                define: ['define', 'create', 'make', 'function', 'def'],
+            };
+
+            const examples = [
+                "Blink the LED three times",
+                "Make the buzzer beep twice",
+                "Turn on the LED when I press the button",
+                "Keep blinking the light until I stop it",
+                "Flash the onboard LED quickly",
+                "Define a function to turn the LED on",
+                "Read temperature and humidity from DHT22",
+                "Measure distance with ultrasonic sensor",
+                "Turn on relay when motion detected",
+                "Rotate servo to 90 degrees",
+                "Display text on OLED screen",
+                "Run a loop to toggle the LED"
+            ];
+            
+            // --- PARSING & CODE GEN FUNCTIONS ---
+            const parseCommand = (cmd) => {
+                const lower = cmd.toLowerCase();
+                const detected = {
+                    components: [],
+                    actions: [],
+                    timing: {},
+                    conditional: false,
+                    loop: false,
+                    function: false
+                };
+
+                // Detect components
+                for (const [comp, keywords] of Object.entries(COMPONENT_KEYWORDS)) {
+                    if (keywords.some(kw => lower.includes(kw))) {
+                        detected.components.push(comp);
+                    }
+                }
+
+                // Detect actions
+                for (const [action, keywords] of Object.entries(ACTION_KEYWORDS)) {
+                    if (keywords.some(kw => lower.includes(kw))) {
+                        detected.actions.push(action);
+                    }
+                }
+
+                // Detect timing
+                const countMatch = lower.match(/(\d+)\s*(times?|iterations?)/i);
+                if (countMatch) detected.timing.count = parseInt(countMatch[1]);
+
+                const durationMatch = lower.match(/(\d+)\s*(seconds?|secs?|s\b)/i);
+                if (durationMatch) detected.timing.duration = parseInt(durationMatch[1]);
+
+                const speedMatch = lower.match(/(quick|quickly|fast|slow|slowly)/i);
+                if (speedMatch) {
+                    const speed = speedMatch[1].toLowerCase();
+                    detected.timing.speed = (speed === 'quick' || speed === 'quickly' || speed === 'fast') ? 'fast' : 'slow';
+                    detected.timing.delay = detected.timing.speed === 'fast' ? 0.1 : 1.0;
+                }
+
+                const angleMatch = lower.match(/(\d+)\s*(degrees?|deg|°)/i);
+                if (angleMatch) detected.timing.angle = parseInt(angleMatch[1]);
+
+                // Detect patterns
+                detected.conditional = /when|if|whenever/i.test(lower);
+                detected.loop = /forever|continuously|keep|repeat.*until/i.test(lower);
+                detected.function = /define|function|def|create.*function/i.test(lower);
+
+                // Default delay
+                if (!detected.timing.delay && !detected.timing.duration) {
+                    detected.timing.delay = 0.5;
+                }
+                
+                // Handle complex conditional: "blink led 3 times when button pressed"
+                if (detected.conditional && detected.components.includes('button') && detected.timing.count) {
+                     // This logic is more complex and might need AI, but for now...
+                     // We'll just handle the button press part in generateCode
+                }
+
+                return detected;
+            };
+
+            const generateCode = (parsed) => {
+                let code = [];
+                let imports = new Set();
+                
+                // Add imports
+                if (parsed.components.includes('led') || parsed.components.includes('button') || parsed.components.includes('buzzer') || parsed.components.includes('relay') || parsed.components.includes('pir') || parsed.components.includes('ultrasonic')) {
+                    imports.add('from machine import Pin');
+                }
+                if (parsed.components.includes('servo')) {
+                    imports.add('from machine import Pin, PWM');
+                }
+                if (parsed.timing.duration || parsed.timing.count || parsed.actions.includes('wait') || parsed.actions.includes('blink') || parsed.components.includes('ultrasonic') || parsed.conditional) {
+                    imports.add('import time');
+                }
+                if (parsed.components.includes('dht')) {
+                    imports.add('import dht'); // Using built-in dht
+                }
+                if (parsed.components.includes('oled')) {
+                    imports.add('from machine import I2C, Pin');
+                    imports.add('import ssd1306'); // Using common library name
+                }
+                if (parsed.components.includes('ultrasonic')) {
+                    imports.add('import time');
+                }
+
+                code.push('# Generated MicroPython Code for ESP32');
+                code.push('# Upload this code to your ESP32 board');
+                code.push('');
+                
+                if (imports.size > 0) {
+                    Array.from(imports).sort().forEach(imp => code.push(imp));
+                    code.push('');
+                }
+
+                // Pin definitions
+                code.push('# --- Pin Configuration ---');
+                let pinsUsed = {}; // To avoid pin conflicts
+                
+                if (parsed.components.includes('led') && !pinsUsed[2]) {
+                    code.push('led = Pin(2, Pin.OUT)  # GPIO2 for onboard LED');
+                    pinsUsed[2] = 'led';
+                }
+                if (parsed.components.includes('button') && !pinsUsed[0]) {
+                    code.push('button = Pin(0, Pin.IN, Pin.PULL_UP)  # GPIO0 for button');
+                    pinsUsed[0] = 'button';
+                }
+                if (parsed.components.includes('buzzer') && !pinsUsed[4]) {
+                    code.push('buzzer = Pin(4, Pin.OUT)  # GPIO4 for buzzer');
+                    pinsUsed[4] = 'buzzer';
+                }
+                if (parsed.components.includes('servo') && !pinsUsed[5]) {
+                    code.push('servo_pwm = PWM(Pin(5), freq=50)  # GPIO5 for servo');
+                    pinsUsed[5] = 'servo';
+                }
+                if (parsed.components.includes('dht') && !pinsUsed[4]) {
+                    code.push('dht_sensor = dht.DHT22(Pin(4))  # GPIO4 for DHT sensor');
+                    pinsUsed[4] = 'dht';
+                } else if (parsed.components.includes('dht') && pinsUsed[4]) {
+                     code.push('dht_sensor = dht.DHT22(Pin(15))  # GPIO15 for DHT sensor (GPIO4 was in use)');
+                     pinsUsed[15] = 'dht';
+                }
+                if (parsed.components.includes('ultrasonic') && !pinsUsed[5] && !pinsUsed[18]) {
+                    code.push('trig = Pin(5, Pin.OUT)  # Ultrasonic trigger');
+                    code.push('echo = Pin(18, Pin.IN)  # Ultrasonic echo');
+                    pinsUsed[5] = 'ultrasonic_trig';
+                    pinsUsed[18] = 'ultrasonic_echo';
+                }
+                if (parsed.components.includes('pir') && !pinsUsed[13]) {
+                    code.push('pir = Pin(13, Pin.IN)  # PIR motion sensor');
+                    pinsUsed[13] = 'pir';
+                }
+                if (parsed.components.includes('relay') && !pinsUsed[27]) {
+                    code.push('relay = Pin(27, Pin.OUT)  # Relay module');
+                    pinsUsed[27] = 'relay';
+                }
+                if (parsed.components.includes('oled') && !pinsUsed[22] && !pinsUsed[21]) {
+                    code.push('i2c = I2C(scl=Pin(22), sda=Pin(21))');
+                    code.push('oled = ssd1306.SSD1306_I2C(128, 64, i2c)');
+                    pinsUsed[22] = 'oled_scl';
+                    pinsUsed[21] = 'oled_sda';
+                }
+                code.push('');
+
+                // Helper Functions
+                let functions = new Set();
+                if (parsed.components.includes('servo')) {
+                    functions.add(
+`def set_servo_angle(angle):
+    """Converts angle (0-180) to PWM duty cycle (approx. 26-128 for 50Hz)"""
+    duty = int((angle / 180) * 102 + 26)
+    servo_pwm.duty(duty)
+`                   );
+                }
+                if (parsed.components.includes('ultrasonic')) {
+                    functions.add(
+`def measure_distance():
+    """Measures distance using HC-SR04 sensor in cm"""
+    trig.off()
+    time.sleep_us(2)
+    trig.on()
+    time.sleep_us(10)
+    trig.off()
+
+    while echo.value() == 0:
+        pulse_start = time.ticks_us()
+    while echo.value() == 1:
+        pulse_end = time.ticks_us()
+        
+    duration = time.ticks_diff(pulse_end, pulse_start)
+    distance = (duration * 0.0343) / 2  # Distance in cm
+    return distance
+`                   );
+                }
+                
+                if (functions.size > 0) {
+                    code.push('# --- Helper Functions ---');
+                    functions.forEach(f => code.push(f));
+                    code.push('');
+                }
+
+
+                // Main logic
+                code.push('# --- Main Code ---');
+                
+                const delayTime = parsed.timing.delay || parsed.timing.duration || 0.5;
+                const count = parsed.timing.count || 1;
+
+                // --- Function Definition ---
+                if (parsed.function && parsed.actions.includes('on')) {
+                    code.push('def turn_on_led():');
+                    code.push('    """Turn LED on"""');
+                    code.push('    led.value(1)');
+                    code.push('\n# Call the function (example)');
+                    code.push('turn_on_led()');
+                } else if (parsed.function && parsed.actions.includes('blink')) {
+                    code.push('def blink_led(times, delay):');
+                    code.push('    """Blink LED a number of times"""');
+                    code.push('    for _ in range(times):');
+                    code.push('        led.value(1)');
+                    code.push('        time.sleep(delay)');
+                    code.push('        led.value(0)');
+                    code.push('        time.sleep(delay)');
+                    code.push('\n# Call the function (example)');
+                    code.push(`blink_led(${count}, ${delayTime})`);
+                
+                // --- Conditional Logic ---
+                } else if (parsed.conditional && parsed.components.includes('button')) {
+                    code.push('# Monitor button and control LED');
+                    code.push('while True:');
+                    code.push('    if button.value() == 0:  # Button pressed (active LOW)');
+                    code.push('        print("Button pressed!")');
+                    if (parsed.actions.includes('blink')) {
+                        code.push(`        # Blink LED ${count} times`);
+                        code.push(`        for _ in range(${count}):`);
+                        code.push('            led.value(1)');
+                        code.push(`            time.sleep(${delayTime})`);
+                        code.push('            led.value(0)');
+                        code.push(`            time.sleep(${delayTime})`);
+                    } else if (parsed.actions.includes('on') || parsed.components.includes('led')) {
+                        code.push('        led.value(1)  # Turn LED on');
+                    } else if (parsed.actions.includes('off')) {
+                         code.push('        led.value(0)  # Turn LED off');
+                    }
+                    code.push('        time.sleep(0.2) # Wait for button release (debounce)');
+                    code.push('    else:');
+                    if (!parsed.actions.includes('blink') && (parsed.actions.includes('on') || parsed.components.includes('led'))) {
+                        code.push('        led.value(0) # Turn LED off when not pressed');
+                    }
+                    code.push('        pass # Nothing to do');
+                    code.push('    time.sleep(0.05)  # Short delay in main loop');
+                    
+                } else if (parsed.conditional && parsed.components.includes('pir')) {
+                    code.push('# Monitor motion and control output');
+                    code.push('while True:');
+                    code.push('    if pir.value() == 1:  # Motion detected');
+                    code.push('        print("Motion detected!")');
+                    if (parsed.components.includes('led')) {
+                        code.push('        led.value(1)');
+                    }
+                    if (parsed.components.includes('buzzer')) {
+                        code.push('        buzzer.value(1)');
+                        code.push('        time.sleep(0.5)');
+                        code.push('        buzzer.value(0)');
+                    }
+                    if (parsed.components.includes('relay')) {
+                        code.push('        relay.value(1)');
+                    }
+                    code.push('        time.sleep(5) # Keep on for 5 seconds after motion');
+                    code.push('    else:');
+                    code.push('        print("No motion.")');
+                    if (parsed.components.includes('led')) {
+                        code.push('        led.value(0)');
+                    }
+                    if (parsed.components.includes('relay')) {
+                        code.push('        relay.value(0)');
+                    }
+                    code.push('    time.sleep(0.1)');
+                
+                // --- Loop Logic ---
+                } else if (parsed.loop && parsed.actions.includes('blink')) {
+                    code.push('# Blink LED forever');
+                    code.push('while True:');
+                    code.push('    led.value(1)');
+                    code.push(`    time.sleep(${delayTime})`);
+                    code.push('    led.value(0)');
+                    code.push(`    time.sleep(${delayTime})`);
+                } else if (parsed.loop && parsed.actions.includes('toggle')) {
+                    code.push('# Toggle LED continuously');
+                    code.push('while True:');
+                    code.push('    led.value(not led.value())');
+                    code.push(`    time.sleep(${delayTime})`);
+                } else if (parsed.loop && parsed.actions.includes('read') && parsed.components.includes('dht')) {
+                    code.push('# Read sensor data forever');
+                    code.push('while True:');
+                    code.push('    try:');
+                    code.push('        dht_sensor.measure()');
+                    code.push('        temp = dht_sensor.temperature()');
+                    code.push('        hum = dht_sensor.humidity()');
+                    code.push('        print(f"Temp: {temp}°C, Humidity: {hum}%")');
+                    code.push('    except OSError as e:');
+                    code.push('        print("Failed to read sensor:", e)');
+                    code.push(`    time.sleep(2) # DHT sensors are slow`);
+                }
+
+                // --- Simple Actions ---
+                else if (parsed.actions.includes('blink')) {
+                    code.push(`# Blink LED ${count} time(s)`);
+                    code.push(`for i in range(${count}):`);
+                    code.push('    led.value(1)  # Turn on');
+                    code.push(`    time.sleep(${delayTime})`);
+                    code.push('    led.value(0)  # Turn off');
+                    code.push(`    time.sleep(${delayTime})`);
+                    
+                } else if (parsed.actions.includes('beep') && parsed.components.includes('buzzer')) {
+                    code.push(`# Beep buzzer ${count} time(s)`);
+                    code.push(`for i in range(${count}):`);
+                    code.push('    buzzer.value(1)');
+                    code.push(`    time.sleep(${delayTime})`);
+                    code.push('    buzzer.value(0)');
+                    code.push(`    time.sleep(${delayTime})`);
+                    
+                } else if (parsed.actions.includes('read') && parsed.components.includes('dht')) {
+                    code.push('# Read temperature and humidity');
+                    code.push('try:');
+                    code.push('    dht_sensor.measure()');
+                    code.push('    temperature = dht_sensor.temperature()');
+                    code.push('    humidity = dht_sensor.humidity()');
+                    code.push('    print(f"Temp: {temperature}°C, Humidity: {humidity}%")');
+                    code.push('except OSError as e:');
+                    code.push('    print("Failed to read sensor:", e)');
+                    
+                } else if (parsed.actions.includes('read') && parsed.components.includes('ultrasonic')) {
+                    code.push('# Measure distance with HC-SR04');
+                    code.push('dist = measure_distance()');
+                    code.push('print(f"Distance: {dist:.1f} cm")');
+                    
+                } else if (parsed.components.includes('servo') && parsed.timing.angle) {
+                    code.push('# Set servo angle');
+                    code.push(`set_servo_angle(${parsed.timing.angle})  # Set to ${parsed.timing.angle} degrees`);
+                    
+                } else if (parsed.actions.includes('display') && parsed.components.includes('oled')) {
+                    code.push('# Display on OLED');
+                    code.push('oled.fill(0)  # Clear screen');
+                    code.push('oled.text("Hello ESP32", 0, 0)');
+                    code.push('oled.text("MicroPython", 0, 10)');
+                    code.push('oled.show()');
+                    
+                } else if (parsed.actions.includes('on') && parsed.components.includes('led')) {
+                    if (parsed.timing.duration) {
+                        code.push(`# Turn on LED for ${parsed.timing.duration} seconds`);
+                        code.push('led.value(1)');
+                        code.push(`time.sleep(${parsed.timing.duration})`);
+                        code.push('led.value(0)');
+                    } else {
+                        code.push('# Turn LED on');
+                        code.push('led.value(1)');
+                    }
+                } else if (parsed.actions.includes('off') && parsed.components.includes('led')) {
+                    code.push('# Turn LED off');
+                    code.push('led.value(0)');
+                } else if (parsed.actions.includes('on') && parsed.components.includes('relay')) {
+                    code.push('# Turn relay on');
+                    code.push('relay.value(1)');
+                } else if (parsed.actions.includes('off') && parsed.components.includes('relay')) {
+                    code.push('# Turn relay off');
+                    code.push('relay.value(0)');
+                }
+                
+                // --- Fallback ---
+                else {
+                    code.push('# No specific action matched.');
+                    code.push('# Your code here');
+                    code.push('pass');
+                }
+
+                return code.join('\n');
+            };
+
+            // --- UI/RENDER FUNCTIONS ---
+
+            const setGenerateButtonState = (isProcessing) => {
+                processing = isProcessing;
+                if (isProcessing) {
+                    generateBtn.disabled = true;
+                    generateBtn.innerHTML = `
+                        <div class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        Generating...
+                    `;
+                } else {
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = `
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                        Generate Code (Ctrl+Enter)
+                    `;
+                    // Re-render icons for the button
+                    lucide.createIcons({
+                        nodes: [generateBtn],
+                        attrs: {
+                            class: ['w-5', 'h-5']
+                        }
+                    });
+                }
+            };
+            
+            const renderOutput = (code, parsed) => {
+                // Set global state
+                output = code;
+                analysis = parsed;
+
+                // 1. Show code
+                outputPre.textContent = code;
+                outputPre.style.display = 'block';
+                outputPlaceholder.style.display = 'none';
+                outputActions.style.display = 'flex';
+
+                // 2. Render analysis
+                analysisContent.innerHTML = ''; // Clear previous
+                
+                // Components
+                const compDiv = document.createElement('div');
+                compDiv.className = 'flex flex-wrap gap-2';
+                compDiv.innerHTML = `<strong class="text-purple-300">Components:</strong>`;
+                if (parsed.components.length > 0) {
+                    parsed.components.forEach(c => {
+                        compDiv.innerHTML += `<span class="bg-purple-600/30 px-2 py-1 rounded">${c}</span>`;
+                    });
+                } else {
+                    compDiv.innerHTML += `<span class="text-purple-400">none</span>`;
+                }
+                analysisContent.appendChild(compDiv);
+
+                // Actions
+                const actDiv = document.createElement('div');
+                actDiv.className = 'flex flex-wrap gap-2';
+                actDiv.innerHTML = `<strong class="text-purple-300">Actions:</strong>`;
+                if (parsed.actions.length > 0) {
+                    parsed.actions.forEach(a => {
+                        actDiv.innerHTML += `<span class="bg-pink-600/30 px-2 py-1 rounded">${a}</span>`;
+                    });
+                } else {
+                    actDiv.innerHTML += `<span class="text-purple-400">none</span>`;
+                }
+                analysisContent.appendChild(actDiv);
+
+                // Timing
+                if (Object.keys(parsed.timing).length > 0) {
+                    const timeDiv = document.createElement('div');
+                    let timeHTML = `<strong class="text-purple-300">Timing:</strong>`;
+                    if (parsed.timing.count) timeHTML += `<span class="ml-2">Count: ${parsed.timing.count}</span>`;
+                    if (parsed.timing.duration) timeHTML += `<span class="ml-2">Duration: ${parsed.timing.duration}s</span>`;
+                    if (parsed.timing.speed) timeHTML += `<span class="ml-2">Speed: ${parsed.timing.speed}</span>`;
+                    if (parsed.timing.angle) timeHTML += `<span class="ml-2">Angle: ${parsed.timing.angle}°</span>`;
+                    if (parsed.timing.delay && !parsed.timing.duration) timeHTML += `<span class="ml-2">Delay: ${parsed.timing.delay}s</span>`;
+                    timeDiv.innerHTML = timeHTML;
+                    analysisContent.appendChild(timeDiv);
+                }
+                
+                // Patterns
+                if (parsed.conditional || parsed.loop || parsed.function) {
+                    const patDiv = document.createElement('div');
+                    let patHTML = `<strong class="text-purple-300">Patterns:</strong>`;
+                    if (parsed.conditional) patHTML += `<span class="ml-2 bg-yellow-600/30 px-2 py-1 rounded">Conditional</span>`;
+                    if (parsed.loop) patHTML += `<span class="ml-2 bg-blue-600/30 px-2 py-1 rounded">Loop</span>`;
+                    if (parsed.function) patHTML += `<span class="ml-2 bg-green-600/30 px-2 py-1 rounded">Function</span>`;
+                    patDiv.innerHTML = patHTML;
+                    analysisContent.appendChild(patDiv);
+                }
+
+                analysisContainer.style.display = 'block';
+            };
+
+            const renderExamples = () => {
+                examples.forEach(ex => {
+                    const btn = document.createElement('button');
+                    btn.className = "text-left text-sm bg-slate-800/30 hover:bg-slate-800/50 text-purple-200 px-3 py-2 rounded-lg transition-all";
+                    btn.textContent = ex;
+                    btn.onclick = () => {
+                        inputEl.value = ex;
+                        inputEl.focus();
+                    };
+                    examplesContainer.appendChild(btn);
+                });
+            };
+
+            // --- EVENT HANDLERS ---
+            
+            const handleGenerate = () => {
+                const cmd = inputEl.value;
+                if (!cmd.trim() || processing) return;
+
+                setGenerateButtonState(true);
+
+                setTimeout(() => {
+                    const parsed = parseCommand(cmd);
+                    const code = generateCode(parsed);
+                    
+                    renderOutput(code, parsed);
+                    setGenerateButtonState(false);
+                }, 500); // Simulate processing time
+            };
+
+            const handleCopy = () => {
+                if (copied) return;
+                
+                navigator.clipboard.writeText(output).then(() => {
+                    copied = true;
+                    copyBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Copied!`;
+                    lucide.createIcons({
+                        nodes: [copyBtn],
+                        attrs: { class: ['w-4', 'h-4'] }
+                    });
+
+                    setTimeout(() => {
+                        copied = false;
+                        copyBtn.innerHTML = `<i data-lucide="copy" class="w-4 h-4"></i> Copy`;
+                        lucide.createIcons({
+                            nodes: [copyBtn],
+                            attrs: { class: ['w-4', 'h-4'] }
+                        });
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Failed to copy text: ', err);
+                });
+            };
+
+            const handleDownload = () => {
+                const blob = new Blob([output], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'main.py';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+            
+            // --- INITIALIZATION ---
+            
+            // Set initial button state
+            setGenerateButtonState(false);
+            
+            // Render icons
+            lucide.createIcons();
+            
+            // Load examples
+            renderExamples();
+
+            // Attach event listeners
+            generateBtn.addEventListener('click', handleGenerate);
+            copyBtn.addEventListener('click', handleCopy);
+            downloadBtn.addEventListener('click', handleDownload);
+            
+            inputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    handleGenerate();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Gen</title>
+    <style>
+        body { font-family: sans-serif; margin: 1em; max-width: 640px; margin: 1em auto; background: #222; color: #eee; }
+        textarea, button { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 5px; }
+        textarea { height: 120px; background: #333; color: #eee; border: 1px solid #555; }
+        button { background: #555; color: #eee; border: 0; margin-top: 8px; }
+        pre { white-space: pre-wrap; border: 1px solid #555; padding: 10px; margin-top: 1em; min-height: 50px; background: #f5f5f5; color: #222; }
+    </style>
+</head>
+<body>
+    <h3>ESP32 Code Gen</h3>
+    <form id="f" method="POST" action="/generate">
+        <textarea name="command" placeholder="e.g. Blink the LED three times"></textarea>
+        <button type="submit">Generate</button>
+    </form>
+    <pre id="out"></pre>
+    <script>
+        document.getElementById('f').onsubmit = async (e) => {
+            e.preventDefault();
+            const out = document.getElementById('out');
+            out.textContent = 'Generating...';
+            try {
+                const r = await fetch('/generate', {
+                    method: 'POST',
+                    body: new URLSearchParams(new FormData(e.target))
+                });
+                const txt = await r.text();
+                out.textContent = r.ok ? txt : `Error: ${txt}`;
+            } catch (err) {
+                out.textContent = `Network error: ${err.message}`;
+            }
+        };
+    </script>
+</body>
+</html>
